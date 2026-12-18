@@ -173,6 +173,8 @@ Apify can automatically start Dify workflows when an Actor finishes, so it’s i
 
 **Note:** The Dify Workflow or Chatflow must be **published** for the webhook to work.
 
+**Note:** Apify waits up to 2 minutes for the webhook to respond, and the endpoint responds only after the workflow finishes, so keep webhook-triggered workflows short. If the workflow fails, Apify doesn't retry the webhook; check the plugin logs in Dify for the error.
+
 For detailed trigger setup, including chatflow configuration and accessing webhook payload data, see the [Apify Dify integration guide](https://docs.apify.com/platform/integrations/dify).
 
 ---

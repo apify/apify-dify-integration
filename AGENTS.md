@@ -68,6 +68,12 @@ installed in CI from the `dify-plugin-daemon` releases page; locally see `CONTRI
   body into `__`-joined keys (`resource__defaultDatasetId`) because Dify app inputs are flat. The
   workflow path responds in blocking mode; the chatflow path streams SSE and requires a non-empty
   string `query` in the body.
+- **Webhook failures return 200, not 5xx.** Apify retries non-2xx webhook responses up to 11 times,
+  and each retry reruns the Dify app. A failed invocation is logged through `plugin_logger_handler`
+  (`logger.exception`) and answered with a generic message; never return `str(e)`. Dify's log
+  formatter keeps only the message, so put the exception text in it. The endpoint can't answer
+  first and run the app in the background: `self.session.app.*` calls need the request's session,
+  which the plugin daemon closes once the response is sent.
 - `main.py` lowers `MAX_REQUEST_TIMEOUT` to 120 s (the `dify_plugin` default is 300). Keep that in
   mind for synchronous runs (`wait_for_finish`, Scrape Single URL), which block until the Apify run
   ends. Web Fetch stops waiting at 110 s (`TOTAL_TIMEOUT_SECS`) to report a clear timeout first.

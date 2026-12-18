@@ -1,10 +1,16 @@
 import json
+import logging
 from typing import Any, Mapping, Dict
 from werkzeug import Request, Response
 from werkzeug.exceptions import BadRequest
 from dify_plugin import Endpoint
+from dify_plugin.config.logger_format import plugin_logger_handler
 from enum import Enum
 from http import HTTPStatus
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+logger.addHandler(plugin_logger_handler)
 
 
 class DifyResponseMode(Enum):
@@ -68,7 +74,9 @@ class ApifyWebhookEndpoint(Endpoint):
                         yield f"data: {json.dumps(data)}\n\n"
 
                 except Exception as e:
-                    error_data = {"error": f"Error during stream: {str(e)}"}
+                    # The Dify formatter logs only the message, so the exception goes into it.
+                    logger.exception("Chatflow invocation failed for app %s: %s", app_id, e)
+                    error_data = {"error": "Chatflow invocation failed. See the plugin logs for details."}
                     yield f"data: {json.dumps(error_data)}\n\n"
 
             return Response(
@@ -91,9 +99,12 @@ class ApifyWebhookEndpoint(Endpoint):
                     content_type="application/json",
                 )
             except Exception as e:
-                print("An error occurred in workflow", e)
+                logger.exception("Workflow invocation failed for app %s: %s", app_id, e)
+                # 200, not 5xx: Apify retries non-2xx webhooks up to 11 times, which reruns the workflow.
                 return Response(
-                    json.dumps({"error": str(e)}), status=HTTPStatus.INTERNAL_SERVER_ERROR, mimetype="application/json"
+                    json.dumps({"error": "Workflow invocation failed. See the plugin logs for details."}),
+                    status=HTTPStatus.OK,
+                    mimetype="application/json",
                 )
 
         return Response(
