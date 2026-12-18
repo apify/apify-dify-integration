@@ -25,12 +25,15 @@ packages (`.difypkg`) are published to the Dify Marketplace through `langgenius/
 ```bash
 uv venv && uv pip install -e ".[dev]"   # what CI does; Python 3.12
 flake8 .                                # the lint CI runs (ruff is configured too, not run in CI)
+pytest                                  # unit tests in tests/, run in test.yml
 dify plugin package . -o apify.difypkg  # packaging validation; needs the Dify Plugin CLI binary
 cp .env.example .env && python -m main  # remote debug against Dify; set REMOTE_INSTALL_KEY first
 ```
 
-There are no tests. `test.yml` (PRs to `main`) runs flake8 and `dify plugin package`; `release.yml`
-does the same on `v*` tags and attaches `apify.difypkg` to a GitHub release. The Dify CLI is
+`test.yml` (PRs to `main`) runs flake8, pytest and `dify plugin package`; `release.yml` runs flake8
+and packaging on `v*` tags and attaches `apify.difypkg` to a GitHub release. The tests cover only
+pure functions (`utils/error_handling.py`, `run_to_dict`, the Web Fetch parsers, `_flatten_dict`);
+the tools' `_invoke` and `result_messages` need a Dify runtime and are untested. The Dify CLI is
 installed in CI from the `dify-plugin-daemon` releases page; locally see `CONTRIBUTING.md`.
 
 ## Architecture
@@ -95,7 +98,7 @@ installed in CI from the `dify-plugin-daemon` releases page; locally see `CONTRI
   - every dependency has both a lower and an upper bound (what got 1.2.0 through review, #45), in
     `pyproject.toml` *and* `requirements.txt` — keep the runtime dependency lists identical;
   - the package must contain runtime files only: dev-only files are listed in `.difyignore`
-    (currently `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.flake8`). Add any new dev-only file there;
+    (currently `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.flake8`, `tests/`). Add any new dev-only file there;
   - `manifest.yaml` must keep its `repo` and `contact` fields.
 - **Releasing**: bump both `version` and `meta.version` in `manifest.yaml` (keep them equal), merge
   to `main`, publish a GitHub release tagged `v<version>`, then submit the built `.difypkg` as a PR
