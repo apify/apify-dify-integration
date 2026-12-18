@@ -81,7 +81,7 @@ class ApifyProvider(ToolProvider):
         params = {
             "client_id": client_id,
             "redirect_uri": redirect_uri,
-            "scope": APIFY_SCOPES,
+            "scope": " ".join(APIFY_SCOPES),
             "response_type": "code",
             "access_type": "offline",
             "state": state,
@@ -98,16 +98,16 @@ class ApifyProvider(ToolProvider):
         if not client_id or not client_secret:
             raise ToolProviderOAuthError("OAuth client_id or client_secret is not configured.")
 
-        code = request.args.get("code")
-
-        if not code:
-            raise ToolProviderOAuthError("Authorization code not provided")
-
         error = request.args.get("error")
 
         if error:
             error_description = request.args.get("error_description", "")
             raise ToolProviderOAuthError(f"OAuth authorization failed: {error} - {error_description}")
+
+        code = request.args.get("code")
+
+        if not code:
+            raise ToolProviderOAuthError("Authorization code not provided")
 
         payload = {
             "grant_type": "authorization_code",
